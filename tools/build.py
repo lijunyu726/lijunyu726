@@ -18,7 +18,7 @@ ADIEU_SITE = "/Volumes/S690/codes/adieu-site"
 FILM = f"{ADIEU_SITE}/promo/out/revoir/revoir.mp4"   # 宣传片《Au revoir / Adieu》成片
 SEED = f"{ADIEU_SITE}/website/assets/seed-big.webp"  # 官网的蒲公英种子（RGBA）
 
-TAG = "做 macOS 小工具和 Agent Skills"  # 主页简介
+TAG = "平平淡淡"  # 主页简介：用户原话，和个人刊物 lijunyu.com.cn「关于」里的留言同一句、同一字体
 
 PAPER, INK, MUTE = "#F3EFE7", "#1C1B19", "#77726A"
 REDUCE = "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
@@ -31,8 +31,11 @@ _fonts = {}
 def font(kind, wght):
     key = (kind, wght)
     if key not in _fonts:
-        vf = TTFont(os.path.join(FONTS, f"Noto{kind}SC-VF.ttf"))
-        _fonts[key] = instantiateVariableFont(vf, {"wght": wght})
+        if kind == "XiaoWei":  # 站酷小薇，静态字体
+            _fonts[key] = TTFont(os.path.join(FONTS, "ZCOOLXiaoWei-Regular.ttf"))
+        else:
+            vf = TTFont(os.path.join(FONTS, f"Noto{kind}SC-VF.ttf"))
+            _fonts[key] = instantiateVariableFont(vf, {"wght": wght})
     return _fonts[key]
 
 
@@ -108,7 +111,7 @@ def header():
                   f'width="{w}" height="{h}"/></g>')
     body = (f'<rect width="1300" height="260" fill="{PAPER}"/>{seeds}'
             + text("ljy", 60, 130, 88, INK, "Serif", 500)
-            + text(TAG, 62, 180, 24, INK)
+            + text(TAG, 64, 184, 30, INK, "XiaoWei", track=9)  # 字距 0.3em，同刊物
             + f'<rect x="62" y="213" width="1176" height="1" fill="{INK}"/>'
             + text("lijunyu.com.cn", 62, 242, 16, MUTE))
     write("header.svg", svg(1300, 260, css, "", body, f"ljy · {TAG}"))

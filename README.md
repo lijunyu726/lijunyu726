@@ -1,4 +1,4 @@
-<a href="https://lijunyu.com.cn"><img src="assets/header.svg" width="100%" alt="ljy · 做 macOS 小工具和 Agent Skills"></a>
+<a href="https://lijunyu.com.cn"><img src="assets/header.svg" width="100%" alt="ljy · 平平淡淡"></a>
 
 <a href="https://github.com/lijunyu726/adieu"><img src="assets/card-adieu.svg" width="100%" alt="Adieu：好好告别。macOS 原生的卸载与清理工具，卸载应用，连同它留下的一切；每一项都说明为什么可以删。"></a>
 
