@@ -114,17 +114,24 @@ def header():
     write("header.svg", svg(1300, 260, css, "", body, f"ljy · {TAG}"))
 
 
-# ───────── Adieu 卡片：左字右片，片是宣传片里蒲公英被吹散的 4.5 秒 ─────────
+# ───────── Adieu 卡片：左字右片，片是宣传片「adieu」段蒲公英被吹散、种子飘走不回来 ─────────
 def card_adieu():
-    frames = film_frames(5.0, 4.5, 8, "920:644:760:190", "600:420", 56)
-    n, dur = len(frames), 4.5
-    slot = 100 / n
+    fps, hold = 8, 1.5  # 最后一帧（只剩花托）多停 hold 秒再从头开始
+    frames = film_frames(24.2, 5.3, fps, "1080:756:840:80", "600:420", 54)
+    n = len(frames)
+    dur = n / fps + hold
+    slot = 100 / fps / dur          # 每帧占整个周期的百分比
+    last = (n - 1) / fps / dur * 100  # 最后一帧开始的位置
     ix, iy, iw, ih = 640, 30, 600, 420
     css = (f"@keyframes fa{{0%,{slot:.3f}%{{opacity:1}}{slot + .001:.3f}%,100%{{opacity:0}}}}"
-           f".fa{{opacity:0;animation:fa {dur}s step-end infinite}}")
-    imgs = f'<image href="{frames[0]}" x="{ix}" y="{iy}" width="{iw}" height="{ih}"/>'  # 不播动画时也有画面
-    imgs += "".join(f'<image class="fa" style="animation-delay:{i * dur / n - dur:.3f}s" href="{d}" '
-                    f'x="{ix}" y="{iy}" width="{iw}" height="{ih}"/>' for i, d in enumerate(frames))
+           f".fa{{opacity:0;animation:fa {dur}s step-end infinite}}"
+           f"@keyframes fz{{0%,{last:.3f}%{{opacity:0}}{last + .001:.3f}%,100%{{opacity:1}}}}"
+           f".fz{{opacity:0;animation:fz {dur}s step-end infinite}}")
+    attr = f'x="{ix}" y="{iy}" width="{iw}" height="{ih}"'
+    imgs = f'<image href="{frames[0]}" {attr}/>'  # 不播动画时也有画面
+    imgs += "".join(f'<image class="fa" style="animation-delay:{i / fps - dur:.3f}s" href="{d}" {attr}/>'
+                    for i, d in enumerate(frames[:-1]))
+    imgs += f'<image class="fz" href="{frames[-1]}" {attr}/>'
     lines = ["macOS 原生的卸载与清理工具。", "卸载应用，连同它留下的一切；", "每一项都说明为什么可以删。"]
     body = (f'<rect width="1300" height="480" fill="{PAPER}"/>{imgs}'
             f'<rect x="{ix + .5}" y="{iy + .5}" width="{iw - 1}" height="{ih - 1}" fill="none" stroke="{INK}" stroke-opacity=".25"/>'
