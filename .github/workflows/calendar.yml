@@ -1,0 +1,22 @@
+# 每天重画一次主页的贡献日历卡片（assets/card-calendar.svg），有变化才提交
+name: 重画贡献日历
+on:
+  schedule:
+    - cron: "10 16 * * *"   # 北京时间每天 0:10
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/draw_calendar.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          git diff --quiet assets/card-calendar.svg && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "重画贡献日历" assets/card-calendar.svg
+          git push
