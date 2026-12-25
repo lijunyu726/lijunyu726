@@ -1,13 +1,12 @@
 """生成主页头图 assets/header.svg，并导出 tools/glyphs.json。
 
 文字全部转成路径（GitHub 用 <img> 显示 SVG，加载不了外部字体）；
-图片用 base64 内嵌（同理，<img> 里的 SVG 不能引用外部文件）。
+山景由 SVG 路径和滤镜绘制。
 glyphs.json 是贡献日历卡片要用的字形（数字和固定标签），这样 tools/draw_calendar.py
 在 GitHub Action 里只用标准库就能画，不用下载几十 MB 的字体。
 素材来源和依赖见 AGENTS.md。
 """
-import base64, io, json, os
-from PIL import Image
+import json, math, os, random
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -16,11 +15,8 @@ from fontTools.pens.transformPen import TransformPen
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
 FONTS = os.path.join(ROOT, "scratch", "fonts")
-SEED = "/Volumes/S690/codes/adieu-site/website/assets/seed-big.webp"  # 官网的蒲公英种子（RGBA）
-
 TAG = "平平淡淡"  # 主页简介：用户原话，和个人刊物 lijunyu.com.cn「关于」里的留言同一句、同一字体
 
-PAPER, INK, MUTE = "#F3EFE7", "#1C1B19", "#77726A"
 REDUCE = "@media (prefers-reduced-motion: reduce){*{animation:none!important}}"
 
 
@@ -56,16 +52,6 @@ def text(s, x, y, size, fill, kind="Sans", wght=400, anchor="start", track=0):
     return f'<path fill="{fill}" d="{"".join(d)}"/>'
 
 
-# ───────── 图片 ─────────
-def uri(img, fmt="JPEG", q=70):
-    buf = io.BytesIO()
-    if fmt == "JPEG":
-        img.convert("RGB").save(buf, "JPEG", quality=q, optimize=True, progressive=True)
-    else:
-        img.save(buf, "PNG", optimize=True)
-    return f"data:image/{fmt.lower()};base64," + base64.b64encode(buf.getvalue()).decode()
-
-
 def svg(w, h, css, defs, body, title):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
             f'role="img" aria-label="{title}"><title>{title}</title><style>{css}{REDUCE}</style>'
@@ -79,40 +65,47 @@ def write(name, s):
     print(f"{name}  {os.path.getsize(p) / 1024:.0f} KB")
 
 
-# ───────── 头图：名字 + 一句话，右侧几粒蒲公英种子飘过 ─────────
 def header():
-    im = Image.open(SEED)
-    im = im.resize((round(im.width * 200 / im.height), 200), Image.LANCZOS)
-    # 白色冠毛在纸色上看不见：保留透明度，颜色压成暖灰
-    r, g, b, a = im.split()
-    tint = Image.new("RGBA", im.size, (120, 110, 96, 255))
-    tint.putalpha(a)
-    seed = uri(tint, "PNG")
-    w, h = im.size
-    css, seeds = "", ""
-    # (起点 x, y, 缩放, 周期, 延迟)
-    spec = [(760, 50, .55, 14, 0), (880, 80, .75, 17, -6), (1000, 40, .45, 12, -3),
-            (1080, 110, .65, 15, -10), (1180, 50, .5, 13, -8)]
-    for i, (x, y, s, d, dl) in enumerate(spec):
-        css += (f"@keyframes s{i}{{0%{{transform:translate(0,0) rotate(-8deg);opacity:0}}"
-                f"10%,85%{{opacity:1}}50%{{transform:translate(120px,-30px) rotate(6deg)}}"
-                f"100%{{transform:translate(240px,-90px) rotate(-4deg);opacity:0}}}}"
-                f".s{i}{{transform-box:fill-box;transform-origin:center;animation:s{i} {d}s ease-in-out {dl}s infinite}}")
-        seeds += (f'<g transform="translate({x} {y}) scale({s})"><image class="s{i}" href="{seed}" '
-                  f'width="{w}" height="{h}"/></g>')
-    body = (f'<rect width="1300" height="260" fill="{PAPER}"/>{seeds}'
-            + text("ljy", 60, 130, 88, INK, "Serif", 500)
-            + text(TAG, 64, 184, 30, INK, "XiaoWei", track=9)  # 字距 0.3em，同刊物
-            + f'<rect x="62" y="213" width="1176" height="1" fill="{INK}"/>'
-            + text("lijunyu.com.cn", 62, 242, 16, MUTE))
-    write("header.svg", svg(1300, 260, css, "", body, f"ljy · {TAG}"))
+    """固定随机种子，让三层山峦的墨色边缘可重复生成。"""
+    rng = random.Random(7)
+    defs = """<filter id="wash" x="-10%" y="-40%" width="120%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".024 .075" numOctaves="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="32" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="grain"><feTurbulence baseFrequency=".45" numOctaves="3" stitchTiles="stitch"/></filter>"""
+    paper = '<rect width="100%" height="100%" fill="#f7f6ef"/><rect width="100%" height="100%" filter="url(#grain)" opacity=".105"/>'
+    art = paper + '<circle cx="1014" cy="80" r="32" fill="#b6412c"/>'
+    for i, (base, peaks) in enumerate(
+        [
+            (209, [(590, 71, 80), (772, 150, 72), (907, 92, 51), (1160, 157, 87), (1280, 90, 53)]),
+            (238, [(535, 48, 73), (670, 112, 70), (868, 95, 95), (1126, 115, 79), (1298, 189, 75)]),
+            (283, [(570, 77, 79), (707, 64, 78), (991, 90, 64), (1210, 135, 75), (1340, 148, 64)]),
+        ]
+    ):
+        defs += f'<linearGradient id="g{i}" x2="0" y2="1"><stop stop-color="#172521" stop-opacity="{[0.32, 0.56, 0.94][i]}"/><stop offset="1" stop-color="#a5aca2" stop-opacity="0"/></linearGradient>'
+
+        def height(x):
+            return (
+                base
+                - sum(h * math.exp(-(((x - a) / w) ** 2)) for a, h, w in peaks)
+                + sum(11 / j * math.sin(x * j * 0.041 + i * 7 + j * j) for j in [1, 2, 4, 9, 19])
+            )
+
+        art += '<g filter="url(#wash)">'
+        for k in range(5):
+            pts = " ".join(f"{x},{height(x) + rng.uniform(-3, 3) + k * 3:.1f}" for x in range(380, 1341, 3))
+            art += f'<path d="M{pts} L1340 312H380Z" fill="url(#g{i})" opacity=".33"/>'
+        art += "</g>"
+    for x, y, s in [(488, 98, 0.9), (515, 83, 0.6), (534, 89, 0.44)]:
+        art += f'<path transform="translate({x} {y}) scale({s})" d="M-14 -5Q-5 -5 0 0Q5 -9 16 -10Q5 -6 0 4Q-6 -3 -14 -5" fill="#343830"/>'
+    art += text(TAG, 57, 143, 80, "#222522", "XiaoWei", 600, track=5)
+    art += text("ljy", 65, 207, 38, "#313831", "Serif", 600)
+    art += text("lijunyu.com.cn", 144, 206, 22, "#555951", "Serif", 600)
+    write("header.svg", svg(1300, 260, "", defs, art, f"ljy · {TAG}"))
 
 
 # ───────── 日历卡片用的字形表 ─────────
 # 键是样式名；每个样式记 em 大小、每个字的前进宽度和 em 坐标下的路径（y 向下）
 GLYPH_STYLES = {
     "num":   ("Serif", 600, "0123456789"),
-    "label": ("Sans", 400, "0123456789.—·次贡献提交天有动静最长连续每一个点是月 "),
+    "label": ("Sans", 400, "0123456789.至次贡献提交天活跃最长连续月 "),
 }
 
 

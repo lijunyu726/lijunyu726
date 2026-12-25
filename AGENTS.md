@@ -4,9 +4,9 @@ GitHub 会把与用户名同名的公开仓库 `lijunyu726/lijunyu726` 的 `READ
 
 ## 现状
 
-- 主页是头图 + 一张「一年的刻度」卡片：过去一年的 GitHub 贡献日历画成墨点（贡献越多点越大越黑），一周一列从左往右落下，今天那一点有一圈细环慢慢扩散；下面四个数：贡献、提交、有动静的天数、最长连续天数。
+- 主页是头图 + 一张贡献日历卡片：过去一年的 GitHub 贡献日历画成墨点（贡献越多点越大越黑），一周一列从左往右排列，今天那一点有一圈细环慢慢扩散；上方显示贡献总数和日期范围，下方显示提交次数、活跃天数和最长连续贡献天数。
 - 2026-12-04 起替换了原来的 Adieu 蒲公英卡片（用户不想再用）；Adieu 仍在置顶仓库里。旧卡片在 Git 历史 5340755。
-- 风格：暖纸色 `#F3EFE7`、墨色 `#1C1B19`、灰 `#77726A`，衬线大字 + 黑体正文。
+- 风格：宣纸底色 `#f7f6ef`、墨色 `#232925`，落日和当天圆环用朱红 `#b6412c`。
 
 ## 目录
 
@@ -23,7 +23,7 @@ scratch/           临时文件、字体、虚拟环境、风格样板（不进 
 ## 生成
 
 ```bash
-python3 -m venv scratch/.venv && scratch/.venv/bin/pip install pillow fonttools
+python3 -m venv scratch/.venv && scratch/.venv/bin/pip install fonttools
 mkdir -p scratch/fonts && cd scratch/fonts
 curl -sSLo NotoSerifSC-VF.ttf 'https://github.com/google/fonts/raw/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf'
 curl -sSLo NotoSansSC-VF.ttf  'https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf'
@@ -31,13 +31,13 @@ curl -sSLo ZCOOLXiaoWei-Regular.ttf 'https://github.com/google/fonts/raw/main/of
 cd ../.. && scratch/.venv/bin/python tools/build.py   # 约 1–2 分钟
 ```
 
-头图还要外接盘上的 `/Volumes/S690/codes/adieu-site/website/assets/seed-big.webp`（官网的蒲公英种子，压成暖灰色使用）。
+头图的山景、飞鸟、落日和纸纹由 SVG 路径及滤镜生成，固定随机种子以保证重复构建一致。
 
 日历卡片本机手动重画：`python3 tools/draw_calendar.py`（令牌用 `gh auth token`）。改卡片上的固定文字时，新出现的字要先加进 build.py 的 `GLYPH_STYLES` 再跑 build.py 重导 glyphs.json，否则 draw_calendar.py 会因缺字报 KeyError。
 
 日历数据：GraphQL `user.contributionsCollection.contributionCalendar`。Action 里用的是仓库自带的 GITHUB_TOKEN，只能看到公开可见的贡献；私有仓库的贡献要在 GitHub 个人设置里打开「Include private contributions on my profile」才会计入，否则 Action 画出来的数会比本机（用本人令牌）少。点的档位按有贡献日子的四分位分四档，和 GitHub 绿格子同一思路。
 
-头图简介是「平平淡淡」：用户原话，和个人刊物 lijunyu.com.cn「关于」里的留言同一句，字体也同刊物——站酷小薇（ZCOOL XiaoWei，OFL），字距 0.3em。改简介要改 build.py 的 `TAG` 和 README 里头图的 alt。
+头图简介是「平平淡淡」：用户原话，和个人刊物 lijunyu.com.cn「关于」里的留言同一句，字体也同刊物——站酷小薇（ZCOOL XiaoWei，OFL），字距 5 个 SVG 单位。改简介要改 build.py 的 `TAG` 和 README 里头图的 alt。
 
 ## 约束（GitHub 的限制）
 
